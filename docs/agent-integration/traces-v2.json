@@ -1,0 +1,130 @@
+{
+  "resourceSpans": [
+    {
+      "scopeSpans": [
+        {
+          "scope": {
+            "name": "personalab/2"
+          },
+          "spans": [
+            {
+              "name": "personalab.turn",
+              "traceId": "33333333333333333333333333333333",
+              "spanId": "4444444444444444",
+              "startTimeUnixNano": "1750000000000000000",
+              "endTimeUnixNano": "1750000000000000000",
+              "attributes": [
+                {
+                  "key": "personalab.protocol",
+                  "value": {
+                    "stringValue": "personalab/2"
+                  }
+                },
+                {
+                  "key": "personalab.run_id",
+                  "value": {
+                    "stringValue": "11111111111111111111111111111111"
+                  }
+                },
+                {
+                  "key": "personalab.session_id",
+                  "value": {
+                    "stringValue": "22222222222222222222222222222222"
+                  }
+                },
+                {
+                  "key": "personalab.version",
+                  "value": {
+                    "stringValue": "F"
+                  }
+                },
+                {
+                  "key": "personalab.turn",
+                  "value": {
+                    "intValue": "2"
+                  }
+                },
+                {
+                  "key": "personalab.complete",
+                  "value": {
+                    "boolValue": true
+                  }
+                },
+                {
+                  "key": "personalab.tool_count",
+                  "value": {
+                    "intValue": "1"
+                  }
+                }
+              ]
+            },
+            {
+              "name": "personalab.tool",
+              "traceId": "33333333333333333333333333333333",
+              "spanId": "5555555555555555",
+              "startTimeUnixNano": "1750000000000000000",
+              "endTimeUnixNano": "1750000000000000000",
+              "parentSpanId": "4444444444444444",
+              "attributes": [
+                {
+                  "key": "personalab.protocol",
+                  "value": {
+                    "stringValue": "personalab/2"
+                  }
+                },
+                {
+                  "key": "personalab.run_id",
+                  "value": {
+                    "stringValue": "11111111111111111111111111111111"
+                  }
+                },
+                {
+                  "key": "personalab.session_id",
+                  "value": {
+                    "stringValue": "22222222222222222222222222222222"
+                  }
+                },
+                {
+                  "key": "personalab.version",
+                  "value": {
+                    "stringValue": "F"
+                  }
+                },
+                {
+                  "key": "personalab.turn",
+                  "value": {
+                    "intValue": "2"
+                  }
+                },
+                {
+                  "key": "personalab.sequence",
+                  "value": {
+                    "intValue": "1"
+                  }
+                },
+                {
+                  "key": "personalab.tool.name",
+                  "value": {
+                    "stringValue": "save_draft"
+                  }
+                },
+                {
+                  "key": "personalab.tool.args",
+                  "value": {
+                    "stringValue": "{\"ratio\":\"3:4\"}"
+                  }
+                },
+                {
+                  "key": "personalab.tool.result",
+                  "value": {
+                    "stringValue": "\"pending\""
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

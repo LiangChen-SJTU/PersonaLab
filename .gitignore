@@ -14,3 +14,8 @@ config.local.json
 .ruff_cache/
 .pytest_cache/
 scratch/
+*.egg-info/
+build/
+dist/
+personalab-report/
+.personalab/

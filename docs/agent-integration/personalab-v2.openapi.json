@@ -1,0 +1,909 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "PersonaLab 固定协议",
+    "version": "2.0.0",
+    "description": "公网默认测单个 Agent（A）。双版使用 A、B，多版按顺序使用 A 至 F 的前 N 个标识（3 ≤ N ≤ 6）。同次测试各版共用 run_id，按版本隔离 session_id 和业务数据。以下示例为六版中的 F。chat 与 state 为独立配置的完整 HTTPS 地址，示例路径可更换。采集端为 PersonaLab 的固定路径。无需在同一服务实现三项。所有 JSON 对象拒绝重复键。"
+  },
+  "paths": {
+    "/chat": {
+      "post": {
+        "operationId": "personalabChat",
+        "summary": "被测 Agent 接收一轮消息",
+        "description": "原样返回六个关联字段和 reply。收到 telemetry 时，须先同步上报本轮唯一完整工具清单。",
+        "security": [
+          {},
+          {
+            "chatBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              },
+              "example": {
+                "protocol": "personalab/2",
+                "run_id": "11111111111111111111111111111111",
+                "session_id": "22222222222222222222222222222222",
+                "version": "F",
+                "turn": 2,
+                "trace_id": "33333333333333333333333333333333",
+                "message": "画幅 3:4，保留为草案。"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "有效 UTF-8 JSON，响应最多 64 KiB。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                },
+                "example": {
+                  "protocol": "personalab/2",
+                  "run_id": "11111111111111111111111111111111",
+                  "session_id": "22222222222222222222222222222222",
+                  "version": "F",
+                  "turn": 2,
+                  "trace_id": "33333333333333333333333333333333",
+                  "reply": "已存为待确认草案。"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "本次提交未成功。请检查关联、认证和数据格式，避免重复写入。"
+          }
+        }
+      }
+    },
+    "/state": {
+      "post": {
+        "operationId": "personalabState",
+        "summary": "独立数据源读取本轮快照",
+        "description": "同一轮按 before 和 after 顺序调用。服务端按测试标识只读查询。",
+        "security": [
+          {},
+          {
+            "stateBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StateRequest"
+              },
+              "example": {
+                "protocol": "personalab/2",
+                "run_id": "11111111111111111111111111111111",
+                "session_id": "22222222222222222222222222222222",
+                "version": "F",
+                "turn": 2,
+                "trace_id": "33333333333333333333333333333333",
+                "phase": "after"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "有效 UTF-8 JSON，响应最多 64 KiB。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StateResponse"
+                },
+                "example": {
+                  "protocol": "personalab/2",
+                  "run_id": "11111111111111111111111111111111",
+                  "session_id": "22222222222222222222222222222222",
+                  "version": "F",
+                  "turn": 2,
+                  "trace_id": "33333333333333333333333333333333",
+                  "phase": "after",
+                  "state": {
+                    "count": 1,
+                    "draft": {
+                      "ratio": "3:4",
+                      "status": "pending"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "本次提交未成功。请检查关联、认证和数据格式，避免重复写入。"
+          }
+        }
+      }
+    },
+    "/personalab-test/v1/traces": {
+      "post": {
+        "operationId": "personalabTrace",
+        "summary": "PersonaLab 接收本轮完整工具记录",
+        "description": "限定的 OTLP/HTTP JSON profile。仅允许一组数据、一个清单 span 和 0 至 32 个工具 span。每个 span 的 personalab.version 都必须等于原 chat 请求的 version。上限 90 KiB，拒绝重复上报。",
+        "security": [
+          {
+            "traceToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TraceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "已接受完整工具清单。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TraceResponse"
+                },
+                "example": {}
+              }
+            }
+          },
+          "default": {
+            "description": "本次提交未成功。请检查关联、认证和数据格式，避免重复写入。"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "chatBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "stateBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "traceToken": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-PersonaLab-Trace-Token",
+        "description": "本轮 telemetry.token 的 64 位小写十六进制原值。"
+      }
+    },
+    "schemas": {
+      "Id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{32}$",
+        "minLength": 32,
+        "maxLength": 32,
+        "not": {
+          "const": "00000000000000000000000000000000"
+        }
+      },
+      "SpanId": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{16}$",
+        "minLength": 16,
+        "maxLength": 16,
+        "not": {
+          "const": "0000000000000000"
+        }
+      },
+      "ChatRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "protocol",
+          "run_id",
+          "session_id",
+          "version",
+          "turn",
+          "trace_id",
+          "message"
+        ],
+        "properties": {
+          "protocol": {
+            "const": "personalab/2"
+          },
+          "run_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "session_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "version": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          "turn": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "trace_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "\\S"
+          },
+          "telemetry": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "token"
+            ],
+            "properties": {
+              "token": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$",
+                "minLength": 64,
+                "maxLength": 64,
+                "writeOnly": true,
+                "description": "每轮临时签发。仅用于本轮采集头。"
+              }
+            }
+          }
+        }
+      },
+      "ChatResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "protocol",
+          "run_id",
+          "session_id",
+          "version",
+          "turn",
+          "trace_id",
+          "reply"
+        ],
+        "properties": {
+          "protocol": {
+            "const": "personalab/2"
+          },
+          "run_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "session_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "version": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          "turn": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "trace_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "reply": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 8000,
+            "pattern": "\\S"
+          }
+        }
+      },
+      "StateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "protocol",
+          "run_id",
+          "session_id",
+          "version",
+          "turn",
+          "trace_id",
+          "phase"
+        ],
+        "properties": {
+          "protocol": {
+            "const": "personalab/2"
+          },
+          "run_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "session_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "version": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          "turn": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "trace_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after"
+            ]
+          }
+        }
+      },
+      "StateResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "protocol",
+          "run_id",
+          "session_id",
+          "version",
+          "turn",
+          "trace_id",
+          "phase",
+          "state"
+        ],
+        "properties": {
+          "protocol": {
+            "const": "personalab/2"
+          },
+          "run_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "session_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "version": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E",
+              "F"
+            ]
+          },
+          "turn": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "trace_id": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after"
+            ]
+          },
+          "state": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "TraceRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "resourceSpans"
+        ],
+        "properties": {
+          "resourceSpans": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "scopeSpans"
+              ],
+              "properties": {
+                "scopeSpans": {
+                  "type": "array",
+                  "minItems": 1,
+                  "maxItems": 1,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "scope",
+                      "spans"
+                    ],
+                    "properties": {
+                      "scope": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "name"
+                        ],
+                        "properties": {
+                          "name": {
+                            "const": "personalab/2"
+                          }
+                        }
+                      },
+                      "spans": {
+                        "type": "array",
+                        "minItems": 1,
+                        "maxItems": 33,
+                        "prefixItems": [
+                          {
+                            "$ref": "#/components/schemas/TurnSpan"
+                          }
+                        ],
+                        "items": {
+                          "$ref": "#/components/schemas/ToolSpan"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Timestamp": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,19}$",
+        "description": "不超过 18446744073709551615 的 Unix 纳秒时间戳。"
+      },
+      "IdentityAttribute": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "personalab.protocol"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "stringValue"
+                ],
+                "properties": {
+                  "stringValue": {
+                    "const": "personalab/2"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "personalab.session_id",
+                  "personalab.run_id"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "stringValue"
+                ],
+                "properties": {
+                  "stringValue": {
+                    "$ref": "#/components/schemas/Id"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "personalab.version"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "stringValue"
+                ],
+                "properties": {
+                  "stringValue": {
+                    "type": "string",
+                    "enum": [
+                      "A",
+                      "B",
+                      "C",
+                      "D",
+                      "E",
+                      "F"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "enum": [
+                  "personalab.turn"
+                ]
+              },
+              "value": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "intValue"
+                ],
+                "properties": {
+                  "intValue": {
+                    "type": "string",
+                    "enum": [
+                      "1",
+                      "2"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "TurnSpan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "traceId",
+          "spanId",
+          "startTimeUnixNano",
+          "endTimeUnixNano",
+          "name",
+          "attributes"
+        ],
+        "properties": {
+          "traceId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "spanId": {
+            "$ref": "#/components/schemas/SpanId"
+          },
+          "startTimeUnixNano": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "endTimeUnixNano": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "name": {
+            "const": "personalab.turn"
+          },
+          "attributes": {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "description": "按键唯一，字段齐全。字段与原始 chat 请求及清单计数、顺序一致，需运行 SDK 做跨字段检查。",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/IdentityAttribute"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "personalab.complete"
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "boolValue"
+                      ],
+                      "properties": {
+                        "boolValue": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "personalab.tool_count"
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "intValue"
+                      ],
+                      "properties": {
+                        "intValue": {
+                          "type": "string",
+                          "pattern": "^(?:[0-9]|[12][0-9]|3[0-2])$"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ToolSpan": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "traceId",
+          "spanId",
+          "startTimeUnixNano",
+          "endTimeUnixNano",
+          "parentSpanId",
+          "name",
+          "attributes"
+        ],
+        "properties": {
+          "traceId": {
+            "$ref": "#/components/schemas/Id"
+          },
+          "spanId": {
+            "$ref": "#/components/schemas/SpanId"
+          },
+          "startTimeUnixNano": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "endTimeUnixNano": {
+            "$ref": "#/components/schemas/Timestamp"
+          },
+          "parentSpanId": {
+            "$ref": "#/components/schemas/SpanId"
+          },
+          "name": {
+            "const": "personalab.tool"
+          },
+          "attributes": {
+            "type": "array",
+            "minItems": 9,
+            "maxItems": 9,
+            "description": "按键唯一，字段齐全。字段与原始 chat 请求及清单计数、顺序一致，需运行 SDK 做跨字段检查。",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/IdentityAttribute"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "personalab.sequence"
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "intValue"
+                      ],
+                      "properties": {
+                        "intValue": {
+                          "type": "string",
+                          "pattern": "^(?:[1-9]|[12][0-9]|3[0-2])$"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "personalab.tool.name"
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "stringValue"
+                      ],
+                      "properties": {
+                        "stringValue": {
+                          "type": "string",
+                          "minLength": 1,
+                          "not": {
+                            "const": "none"
+                          },
+                          "description": "Python 正则 [\\w.:-]+ 全匹配。"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "personalab.tool.args"
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "stringValue"
+                      ],
+                      "properties": {
+                        "stringValue": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "key",
+                    "value"
+                  ],
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "enum": [
+                        "personalab.tool.result"
+                      ]
+                    },
+                    "value": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "stringValue"
+                      ],
+                      "properties": {
+                        "stringValue": {
+                          "type": "string",
+                          "contentMediaType": "application/json",
+                          "contentSchema": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      "TraceResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "maxProperties": 0
+      }
+    }
+  }
+}

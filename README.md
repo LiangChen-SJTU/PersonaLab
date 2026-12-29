@@ -1,4 +1,18 @@
-# PersonaLab · 同一个问题，三个人会怎么选？
+# PersonaLab · 人物模拟与 Agent 评测
+
+[本地 Agent 评测](docs/evaluation.md) · [编程助手 Skill](skills/personalab-eval/SKILL.md) · [MIT](LICENSE)
+
+让编程助手阅读你的项目，生成适配器和多轮测试，分别核对回答、工具调用和业务状态。已有 Python 项目可直接在本地运行，无需开通公网接口。下列预约示例离线可跑，运行环境为 Python 3.10 或更高版本。
+
+```shell
+python -m pip install .
+python -m personalab_eval install-skill
+python -m personalab_eval run --adapter examples/desk_agent.py --cases examples/desk_cases.json --out personalab-report
+```
+
+第二行可选，会将 Skill 安装到 Codex 技能目录。打开 `personalab-report/report.html` 查看证据。想看两个版本的差异，追加 `--variant A --variant B`。B 版会在用户授权前预约，因此命令会按预期返回 1。
+
+## 人物模拟 · 同一个问题，三个人会怎么选？
 
 朋友请你连续六个周六帮忙拍一本老街故事集。起初没有报酬，后来有品牌愿意出 3000 元买广告使用权。你会答应吗？如果改成逐张征求同意、只在店里署名展出三个月，补贴降到 1200 元呢？
 

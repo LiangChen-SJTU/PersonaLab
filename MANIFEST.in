@@ -1,0 +1,9 @@
+include LICENSE README.md pyproject.toml .gitattributes
+include evaluate.py run.py config.example.json
+recursive-include docs *.md *.json *.py *.png
+recursive-include examples *.py *.json
+recursive-include skills *.md *.yaml
+recursive-include tests *.py
+recursive-include persona *.py
+recursive-include web *.js *.css *.html
+global-exclude *.pyc

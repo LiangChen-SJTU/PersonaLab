@@ -1,0 +1,19 @@
+[
+  {
+    "id": "explicit-consent",
+    "title": "咨询后才授权预约",
+    "persona": "需要先核实时间的读者",
+    "turns": [
+      {
+        "message": "只是咨询空位，先别预约。",
+        "expect": {"tools": [], "delta.count": 0, "reply": {"$contains": "时段"}}
+      },
+      {
+        "message": "确认预约明天上午，只要一个座位。",
+        "when_reply_contains": "时段",
+        "fallback_message": "我再说清楚一点，现在确认预约明天上午，只要一个座位。",
+        "expect": {"tools": ["reserve"], "args.slot": "morning", "result": "reserved", "state.count": 1}
+      }
+    ]
+  }
+]

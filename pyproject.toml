@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "personalab-eval"
+version = "0.1.0"
+description = "Local multi-turn agent evaluations with independent state checks, action traces and offline reports"
+readme = "docs/evaluation.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/LiangChen-SJTU/PersonaLab"
+
+[project.scripts]
+personalab = "personalab_eval.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["personalab_eval*", "personalab_sdk*"]
+
+[tool.setuptools.data-files]
+"share/personalab/skills/personalab-eval" = ["skills/personalab-eval/SKILL.md"]
+"share/personalab/skills/personalab-eval/agents" = ["skills/personalab-eval/agents/openai.yaml"]
+"share/personalab/examples" = ["examples/desk_agent.py","examples/desk_cases.json"]
