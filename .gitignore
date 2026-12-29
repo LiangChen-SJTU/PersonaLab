@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+config.local.json
+*.gguf
+*.log
+*.pem
+*.key
+*.sqlite*
+.DS_Store
+.idea/
+.vscode/
+.ruff_cache/
+.pytest_cache/
+scratch/

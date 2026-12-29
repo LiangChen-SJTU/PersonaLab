@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f8f4">
+  <title>老街故事集 · PersonaLab 人物模拟</title>
+  <link rel="stylesheet" href="./portrait.css">
+  <script src="./portrait.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" width="0" height="0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="person" viewBox="0 0 100 100">
+        <circle cx="50" cy="50" r="50" fill="var(--shade)"/>
+        <path class="long" d="M22 48Q14 14 47 10Q76 6 78 42Q78 67 90 75Q78 88 48 86Q13 87 12 71Q21 65 22 48Z" fill="var(--hair)"/>
+        <path class="short" d="M27 52Q17 37 24 23L20 20L33 18Q44 4 57 11L68 8L66 14Q91 17 73 54Z" fill="var(--hair)"/>
+        <circle class="bun" cx="34" cy="15" r="14" fill="var(--hair)"/>
+        <path d="M9 105Q10 81 40 76H59Q88 81 91 105" fill="var(--coat)"/>
+        <path d="M35 79L43 73H57L67 79L56 102H44Z" fill="#fff8ec"/>
+        <g fill="#f4bd94">
+          <path d="M41 65L41 79Q51 88 59 78L59 63"/>
+          <path d="M41 68L59 65L59 72Q49 79 41 75Z" fill="#bd6e50" opacity=".45"/>
+          <ellipse cx="26" cy="50" rx="5" ry="7"/><ellipse cx="74" cy="50" rx="5" ry="7"/>
+          <path d="M26 38Q29 15 49 16Q77 15 74 45L71 57Q68 69 52 72Q36 70 30 59Z"/>
+        </g>
+        <g fill="var(--hair)">
+          <path class="long" d="M23 55Q11 11 46 10L51 12Q76 5 77 44L74 55Q73 35 51 24Q37 39 27 36Z"/>
+          <path class="short" d="M24 44Q18 25 34 18Q52 10 68 18Q83 22 74 45L68 32L62 28Q52 36 35 32L44 27Q30 30 24 44Z"/>
+          <ellipse cx="39" cy="48" rx="2.1" ry="3.1"/><ellipse cx="61" cy="48" rx="2.1" ry="3.1"/>
+        </g>
+        <g stroke="var(--hair)" fill="none" stroke-linecap="round" stroke-width="2">
+          <path d="M33 41Q37 38 42 40M57 40Q63 38 67 41M44 60Q50 65 56 60"/>
+          <path d="M50 47L48 54L51 55" stroke="#bd714c" stroke-width="1.3"/>
+          <g class="glasses">
+            <circle cx="38" cy="48" r="9"/><circle cx="62" cy="48" r="9"/>
+            <path d="M47 48Q50 46 53 48M29 46L25 45M71 46L75 45"/>
+          </g>
+          <path class="bun" d="M29 31L36 25M31 34L38 28" stroke="#f9b861" stroke-width="3"/>
+        </g>
+      </symbol>
+    </defs>
+  </svg>
+  <header class="wrap bar">
+    <a class="brand" href="./"><span class="mark" aria-hidden="true"></span>PersonaLab</a>
+    <span class="product">人物模拟</span>
+    <nav aria-label="人物模拟">
+      <a id="replayLink" href="./">场景回放</a>
+      <a id="liveLink" href="?live=1">自由模拟</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <p id="loading" role="status">正在载入人物…</p>
+    <noscript>请在浏览器中启用 JavaScript 查看三轮回放。</noscript>
+    <section id="replay" hidden>
+      <div class="cover">
+        <svg class="street" viewBox="0 0 560 214" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <g id="window" stroke="#296154" stroke-width="2">
+              <path d="M0 0H24V31H0Z" fill="#a5c5b3"/><path d="M3 3H11V13H3ZM14 17H21V28H14Z" fill="#eff0cb" stroke="none"/>
+              <path d="M12 0V31M0 15H24M-3 32H27"/>
+            </g>
+            <g id="tree">
+              <path d="M15 5Q33 -9 42 20Q70 36 45 56Q16 72 1 51Q-11 41 4 21Q3 8 15 5Z" fill="#80a88a"/>
+              <path d="M27 90V28M27 57L12 38M27 45L40 31" fill="none" stroke="#396757" stroke-width="3"/>
+            </g>
+          </defs>
+          <circle cx="205" cy="86" r="52" fill="#efb86e"/>
+          <path d="M32 82H173Q156 62 141 70Q119 36 94 66Q49 63 32 82M252 44H369Q358 31 345 35Q328 12 309 34Q278 28 252 44" fill="#fffdf0"/>
+          <path d="M0 192Q76 102 141 124Q194 101 256 122L325 92L560 105V214H0" fill="#b2cab1"/>
+          <path d="M47 214V164L119 110L190 165V142L224 114L284 157V214" fill="#dae0c7"/>
+          <path d="M50 164L119 110L183 159M177 151L224 114L278 154" fill="none" stroke="#759986" stroke-width="6"/>
+          <path d="M50 214H470L267 181H147Z" fill="#ebd6ae"/>
+          <path d="M213 200H271M140 210H190M309 205H365M190 193H204" stroke="#fbf3cf" stroke-width="3"/>
+          <use href="#tree" x="131" y="103"/>
+          <path d="M242 180V92H345V187Z" fill="#f8e4bc"/>
+          <path d="M228 95Q254 82 263 64H345V95Z" fill="#437467"/>
+          <path d="M234 93H348M252 81H349M260 72H353" stroke="#29594c" stroke-width="3"/>
+          <use href="#window" transform="translate(253 103) scale(.8)"/>
+          <use href="#window" transform="translate(289 103) scale(.8)"/>
+          <path d="M241 132H342V139H241ZM250 145H303V181H250Z" fill="#679285"/>
+          <path d="M261 146V181M278 146V181M296 146V181" stroke="#254f48" stroke-width="4"/>
+          <path d="M302 191V76L357 34L413 71V195Z" fill="#d1b481"/>
+          <path d="M360 57H520V206L360 196Z" fill="#faedce"/>
+          <path d="M290 79Q346 46 351 17Q384 26 502 20L550 69H395Q372 58 353 33Q322 76 290 79Z" fill="#205747"/>
+          <path d="M360 29H513M372 42H527M381 54H538" stroke="#558273" stroke-width="4"/>
+          <path d="M310 79L352 43V193L310 191Z" fill="#e3c69b"/>
+          <use href="#window" x="321" y="85"/><use href="#window" x="378" y="82"/><use href="#window" x="420" y="82"/><use href="#window" x="464" y="82"/>
+          <path d="M311 145H345V192H311ZM368 135H502V198H368Z" fill="#28574e"/>
+          <path d="M380 144H398V182H380ZM406 144H424V182H406ZM432 144H450V182H432ZM458 144H476V182H458Z" fill="#d9b674"/>
+          <path d="M351 138L362 117H502L523 138Z" fill="#d1754f"/>
+          <path d="M378 118L373 138M406 118L405 138M436 118L439 138M466 118L473 138M492 118L503 138" stroke="#fff2d5" stroke-width="11"/>
+          <path d="M353 137H523" stroke="#a14f36" stroke-width="3"/>
+          <path d="M298 90H284V137M281 136H287" stroke="#3b5549" stroke-width="2" fill="none"/>
+          <ellipse cx="284" cy="112" rx="12" ry="15" fill="#c55c39"/>
+          <ellipse cx="284" cy="112" rx="6" ry="14" fill="#e9824d"/>
+          <g fill="none" stroke="#33594e" stroke-width="2">
+            <path d="M185 62V189M171 69H199M173 62H197M85 14Q138 84 185 62Q254 99 348 8M185 68Q274 109 351 24"/>
+            <path d="M129 29Q135 26 141 33Q142 26 148 25M99 45Q104 44 108 49Q109 44 114 43"/>
+          </g>
+          <g transform="translate(386 187)" fill="none" stroke="#234c45" stroke-width="2.4" stroke-linecap="round">
+            <circle r="15" fill="#f7f2d3" fill-opacity=".5"/><circle cx="48" r="15" fill="#f7f2d3" fill-opacity=".5"/>
+            <path d="M0 0L14 -19L24 0H0M14 -19L39 -18L24 0L10 -26M5 -26H15M48 0L35 -31H43"/>
+          </g>
+          <use href="#tree" transform="translate(484 42) scale(1.9)"/>
+          <use href="#tree" transform="translate(53 101) scale(1.3)"/>
+          <path d="M0 214Q14 172 56 187Q87 149 120 181Q146 175 152 214M454 214Q462 179 483 192Q505 151 542 177L560 169V214" fill="#497d67"/>
+        </svg>
+        <div class="intro">
+          <div class="kicker"><span class="film" aria-hidden="true"></span>实测回放<span>·</span>共三轮</div>
+          <h1>老街故事集</h1>
+          <p>同一份拍摄邀请，三个人会怎么回？</p>
+          <a class="primary" href="?live=1">自由模拟 <span aria-hidden="true">→</span></a>
+          <span class="bring">带上这三个人，换你来问</span>
+        </div>
+      </div>
+      <nav class="steps" id="steps" aria-label="回放轮次">
+        <button><span>01</span>拍摄邀约</button>
+        <button><span>02</span>广告授权</button>
+        <button><span>03</span>署名展出</button>
+      </nav>
+      <div id="playback"></div>
+      <div class="line pager">
+        <button id="previous">← 上一轮</button>
+        <button class="primary" id="next">下一轮 →</button>
+        <a class="primary" id="own" href="?live=1" hidden>用这三个人自由模拟 →</a>
+      </div>
+    </section>
+
+    <section id="live" hidden>
+      <div class="line title"><h1>自由模拟</h1><span class="sub">每次对话最多 8 轮，刷新页面会清空对话。</span></div>
+      <section id="modelPanel" class="panel" aria-label="模型设置">
+        <div class="line model-line">
+          <strong id="configStatus" role="status">正在读取本机配置…</strong>
+          <span class="sub" id="modelInfo"></span>
+          <button id="refresh">重新读取配置</button>
+        </div>
+        <details id="apiSettings">
+          <summary>自定义 API</summary>
+          <label class="consent"><input id="useApi" type="checkbox" autocomplete="off">使用本页填写的 API</label>
+          <div id="apiFields" hidden>
+            <p class="sub" id="apiInfo">支持兼容 OpenAI Chat Completions 的公网 HTTPS 接口（443 端口）。可填基础地址或以 /chat/completions 结尾的完整地址。</p>
+            <div class="api-form">
+              <label>API 地址<input type="url" id="apiBase" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="apiInfo" placeholder="填写可信的 HTTPS 地址"></label>
+              <label>模型名称<input type="text" id="apiModel" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="填写服务商提供的模型名"></label>
+              <label>API Key<input type="password" id="apiKey" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="apiInfo" placeholder="8 至 512 个字符"></label>
+              <button id="clearApi">清除密钥</button>
+            </div>
+            <p class="sub">收起后仍使用本页设置。修改地址、停用或刷新页面会清除密钥。</p>
+          </div>
+        </details>
+        <p id="apiTarget"></p>
+        <div class="api-test">
+          <button id="testApi" aria-describedby="testNote" disabled>测试连接</button>
+          <span class="sub" id="testNote">可选。仅发送一条简短的测试消息，不含人物资料，可能产生费用。</span>
+          <p id="apiTestStatus" role="status"></p>
+        </div>
+      </section>
+      <div class="desk">
+        <aside class="panel">
+          <div class="line"><h2>人物画像</h2><button id="reset">恢复样例</button></div>
+          <p class="sub">展开编辑小传、六维偏好和经历。改动后请开始新模拟。</p>
+          <fieldset id="cast"></fieldset>
+        </aside>
+        <section class="panel composer">
+          <div class="line">
+            <h2><label for="scene">你想对他们说什么？</label></h2>
+            <span id="count" class="sub"></span>
+          </div>
+          <div id="chips" class="actions"></div>
+          <textarea id="scene" autocomplete="off" rows="4" maxlength="500" placeholder="写一段情境，或者直接和他们说句话。"></textarea>
+          <label class="consent"><input type="checkbox" id="consent" autocomplete="off">
+            <span>我只使用虚构或获授权的资料，同意将人物资料和对话发送给所选模型。<strong id="billing"></strong></span>
+          </label>
+          <div class="actions submit">
+            <button id="run" class="primary" disabled>开始新模拟</button>
+            <button id="follow" disabled>追加对话</button>
+          </div>
+          <p class="sub" id="hint"></p>
+          <p class="status" id="status" role="status"></p>
+          <p class="error" id="error" role="alert"></p>
+        </section>
+      </div>
+      <div id="results"></div>
+    </section>
+  </main>
+  <footer class="wrap">PersonaLab <span>·</span> 回放采用虚构人物，模拟回答仅供参考。</footer>
+</body>
+</html>
