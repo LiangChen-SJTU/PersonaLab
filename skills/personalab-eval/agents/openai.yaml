@@ -1,4 +1,4 @@
 interface:
   display_name: "PersonaLab Agent 评测"
-  short_description: "从源码适配本地 Agent，核查多轮对话、工具调用和业务状态"
-  default_prompt: "用 $personalab-eval 给当前项目生成隔离适配器并执行多轮评测，展示证据和未覆盖部分。"
+  short_description: "从源码适配本地 Agent，主动探索异常场景并核验工具和业务状态"
+  default_prompt: "用 $personalab-eval 适配当前项目，在隔离环境主动探索异常场景，复跑失败路径并展示证据和未覆盖项。"

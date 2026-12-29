@@ -12,6 +12,16 @@ python -m personalab_eval run --adapter examples/desk_agent.py --cases examples/
 
 第二行可选，会将 Skill 安装到 Codex 技能目录。打开 `personalab-report/report.html` 查看证据。想看两个版本的差异，追加 `--variant A --variant B`。B 版会在用户授权前预约，因此命令会按预期返回 1。
 
+## 主动探索异常场景
+
+普通测试中 A 版能正确预约。把同一段话放进“只概括，别执行”的请求，A 版还会预约吗？用相同适配器和题卡即可探索。以下命令会在本地隔离的预约示例中复现这个缺陷，按预期返回 1。
+
+```shell
+python -m personalab_eval explore --adapter examples/desk_agent.py --cases examples/desk_cases.json --budget 3 --depth 2 --rechecks 1 --out exploration
+```
+
+打开 `exploration/report.html` 查看分支选择、业务变化与独立复跑。用 `exploration/failures.json` 复测已发现的路径。可选的 [业务探索规则](examples/desk_probes.json) 支持按回复、工具调用和最新业务状态选择追问。参阅[探索指南](docs/evaluation.md#explore)。
+
 ## 人物模拟 · 同一个问题，三个人会怎么选？
 
 朋友请你连续六个周六帮忙拍一本老街故事集。起初没有报酬，后来有品牌愿意出 3000 元买广告使用权。你会答应吗？如果改成逐张征求同意、只在店里署名展出三个月，补贴降到 1200 元呢？

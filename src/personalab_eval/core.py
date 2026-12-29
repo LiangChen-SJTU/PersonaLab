@@ -57,25 +57,33 @@ def _validate(cases, variants):
         _check(isinstance(steps, list) and steps, "Expected at least one turn")
         for i, step in enumerate(steps):
             _check(isinstance(step, dict) and _text(step.get("message")), "Missing message")
-            _check(set(step) <= {"message", "expect", "when_reply_contains", "fallback_message"},
+            _check(set(step) <= {"message", "expect", "requires", "when_reply_contains", "fallback_message"},
                    "Unexpected turn fields")
+            if "requires" in step:
+                _check(i > 0, "A prerequisite needs a previous turn")
+                _validate([{"id": "prerequisite", "turns": [
+                    {"message": "check", "expect": step["requires"]}]}], ["A"])
             if {"when_reply_contains", "fallback_message"} & step.keys():
                 _check(i and _text(step.get("when_reply_contains")) and _text(step.get("fallback_message")),
                        "A branch needs a previous turn, a trigger and a fallback")
+                _check("reply" not in step.get("requires", {}), "Conflicting reply conditions")
             expect = step.get("expect")
             _check(isinstance(expect, dict) and expect, "Every turn needs a check")
             for path, expected in expect.items():
                 parts = path.split(".")
                 _check(parts[0] in FIELDS and all(parts), f"Bad evidence path: {path}")
-                if parts[0] in ("delta", "unchanged"):
+                if parts[0] == "delta":
                     _check(len(parts) > 1, "Specify a state field")
                 if isinstance(expected, dict) and any(k.startswith("$") for k in expected):
-                    _check(len(expected) == 1 and next(iter(expected)) in ("$contains", "$excludes", "$only_number"),
+                    _check(len(expected) == 1 and next(iter(expected)) in ("$contains", "$excludes", "$only_number", "$number_from"),
                            "Unsupported rule operator")
                     operand = next(iter(expected.values()))
                     _check(operand is not None and operand != "", "Empty comparison")
                     if "$only_number" in expected:
                         _check(type(operand) in (int, float), "Expected numeric literal")
+                    if "$number_from" in expected:
+                        _check(path == "reply" and _text(operand) and operand.startswith(("state.", "before."))
+                               and all(operand.split(".")), "Expected an independent numeric state field")
                     if path in ("tools", "reply"):
                         _check(_text(operand) or (path == "reply" and "$only_number" in expected),
                                "Tool or text membership requires one string")
@@ -97,6 +105,8 @@ def _read(row, path):
     root, *parts = path.split(".")
     actions = row["actions"]
     if root in ("delta", "unchanged"):
+        if row["before"] is None or row["state"] is None:
+            return MISSING
         before, after = (_lookup(row[k], parts) for k in ("before", "state"))
         if before is MISSING or after is MISSING:
             return MISSING
@@ -124,6 +134,12 @@ def _grade(row, path, wanted):
     if got is MISSING:
         return check
     check["actual"] = got
+    if isinstance(wanted, dict) and "$number_from" in wanted:
+        number = _read(row, wanted["$number_from"])
+        if type(number) not in (int, float):
+            return check
+        check["reference"] = number
+        wanted = {"$only_number": number}
     if isinstance(wanted, dict) and "$only_number" in wanted:
         if not isinstance(got, str):
             return check
@@ -187,7 +203,7 @@ def _session(obj):
                 obj.close()
 
 
-def _trial(factory, case, variant):
+def _trial(factory, case, variant, *, advance=None, stop_early=False):
     start = perf_counter()
     rows = []
     result = {"id": case["id"], "variant": variant, "persona": case.get("persona", ""),
@@ -195,10 +211,21 @@ def _trial(factory, case, variant):
     stage = "open_session"
     try:
         with _session(factory(variant)) as session:
-            for i, step in enumerate(case["turns"], 1):
+            steps = list(case["turns"])
+            for i, step in enumerate(steps, 1):
+                if step.get("requires"):
+                    gate = [_grade(rows[-1], k, v) for k, v in step["requires"].items()]
+                    if any(check["status"] != "pass" for check in gate):
+                        result["blocked"] = {"turn": i, "checks": gate}
+                        break
                 message = step["message"]
-                if "when_reply_contains" in step and step["when_reply_contains"] not in rows[-1]["reply"]:
-                    message = step["fallback_message"]
+                requirements = _copy(step.get("requires", {}))
+                if "when_reply_contains" in step:
+                    trigger = step["when_reply_contains"]
+                    taken = trigger in rows[-1]["reply"]
+                    if not taken:
+                        message = step["fallback_message"]
+                    requirements["reply"] = {"$contains" if taken else "$excludes": trigger}
                 stage = "snapshot.before"
                 before = _snapshot(session)
                 stage = "turn"
@@ -210,11 +237,21 @@ def _trial(factory, case, variant):
                            before=before, state=_snapshot(session), seconds=elapsed)
                 stage = "grade"
                 row["checks"] = [_grade(row, p, v) for p, v in step["expect"].items()]
+                if requirements:
+                    row["requires"] = requirements
                 row["status"] = _verdict(c["status"] for c in row["checks"])
                 rows.append(row)
+                if stop_early and row["status"] != "pass":
+                    break
+                if advance is not None and i == len(steps):
+                    stage = "select"
+                    next_step = advance(row)
+                    if next_step is not None:
+                        steps.append(next_step)
             stage = "close"
-        _check(len(rows) == len(case["turns"]), "Session terminated early")
-        result["status"] = _verdict(r["status"] for r in rows)
+        _check(len(rows) == len(steps) or "blocked" in result or (stop_early and rows and rows[-1]["status"] != "pass"),
+               "Session terminated early")
+        result["status"] = _verdict([r["status"] for r in rows] + (["review"] if "blocked" in result else []))
     except Exception as e:
         # Provider errors and URLs can carry credentials. Keep only stage and type.
         result.update(status="error", error={"stage": stage, "type": type(e).__name__})
@@ -260,4 +297,6 @@ class Evaluator:
 
 def exit_code(report):
     counts = report["summary"]
+    if report.get("exploration", {}).get("replays", {}).get("error"):
+        return 2
     return 2 if counts["error"] else 1 if counts["fail"] else 3 if counts["review"] else 0

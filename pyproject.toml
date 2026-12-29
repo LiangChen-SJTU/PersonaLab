@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "personalab-eval"
-version = "0.1.0"
+version = "0.2.0"
 description = "Local multi-turn agent evaluations with independent state checks, action traces and offline reports"
 readme = "docs/evaluation.md"
 requires-python = ">=3.10"
@@ -25,4 +25,4 @@ include = ["personalab_eval*", "personalab_sdk*"]
 [tool.setuptools.data-files]
 "share/personalab/skills/personalab-eval" = ["skills/personalab-eval/SKILL.md"]
 "share/personalab/skills/personalab-eval/agents" = ["skills/personalab-eval/agents/openai.yaml"]
-"share/personalab/examples" = ["examples/desk_agent.py","examples/desk_cases.json"]
+"share/personalab/examples" = ["examples/desk_agent.py","examples/desk_cases.json","examples/desk_probes.json"]

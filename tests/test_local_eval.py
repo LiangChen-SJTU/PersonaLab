@@ -63,6 +63,7 @@ class LocalTests(unittest.TestCase):
             path = Path(tmp, "personalab-eval", "SKILL.md")
             path.write_text("edited")
             self.assertEqual(main(argv), 2)
+            self.assertEqual(main(argv + ["--upgrade"]), 2)
             self.assertEqual(path.read_text(), "edited")
 
     def test_missing_tools_are_unknown(self):

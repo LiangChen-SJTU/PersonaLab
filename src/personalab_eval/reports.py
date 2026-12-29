@@ -35,6 +35,14 @@ code{overflow-wrap:anywhere}article{border-top:1px solid #e2e8f1;margin-top:14px
     n = len(report["trials"])
     count = sum(len(x["turns"]) for x in report["trials"])
     html.append(f'<p>{n} 场会话 · {count} 轮对话 · {sum(report["checks"].values())} 条已执行检查</p>')
+    if "exploration" in report:
+        info = report["exploration"]
+        coverage = "　".join(f"{escape(k)} × {v}" for k, v in info["coverage"].items())
+        not_seen = "、".join(map(escape, info["unvisited"]))
+        html.append(f'<section><h2>主动探索</h2><p>{coverage or "未触发追问"}</p>'
+                    f'<p>独立复跑 {sum(info["replays"].values())} 场 · 相同字段再次失败的路径 {info["reproduced"]} 条</p>'
+                    '<small>复跑单独统计。未触发规则不能证明该行为正常。</small>'
+                    f'<p>未触发的自定义分支　{not_seen or "无"}</p></section>')
     html.append('<section><table><tr><th>被测版本</th>' + ''.join(
         f'<th>{v}</th>' for v in LABELS.values()) + '</tr>')
     for variant, totals in report["by_variant"].items():
@@ -47,14 +55,32 @@ code{overflow-wrap:anywhere}article{border-top:1px solid #e2e8f1;margin-top:14px
         html.append(f'<details{" open" if status != "pass" else ""}><summary>{_badge(status)}　'
                     f'{escape(trial["variant"])} · {title}　<small>{trial["seconds"]} s</small></summary>')
         html.append(f'<p>{escape(trial["persona"])}</p>')
+        if "path" in trial:
+            for p in trial["path"]:
+                suffix = f' · {escape(str(p["value"]))}' if p["value"] is not None else ""
+                html.append(f'<p>第 {p["after_turn"]} 轮后，从 {p["alternatives"]} 个候选中选中 '
+                            f'<code>{escape(p["id"])}{suffix}</code>　'
+                            f'<small>{escape("、".join(p["matched"]))}</small></p>')
+            if trial["blocked_by_missing"]:
+                html.append('<p>条件缺证据　' + escape("、".join(trial["blocked_by_missing"])) + '</p>')
+            if trial["stop"] == "no-eligible-probe":
+                html.append('<p>没有更多满足条件的追问。</p>')
+            for attempt, replay in enumerate(trial["replays"], 1):
+                badge = "再次失败于相同检查项" if replay["same_failure"] else "未确认相同失败"
+                html.append(f'<details><summary>独立复跑 {attempt}　{_badge(replay["status"])} {badge}</summary>'
+                            f'<pre>{_value(replay)}</pre></details>')
         if "error" in trial:
             html.append(f'<pre>{_value(trial["error"])}</pre>')
+        if "blocked" in trial:
+            html.append('<p>复跑的前置条件未满足，已停止发送后续消息。</p>'
+                        f'<pre>{_value(trial["blocked"])}</pre>')
         for row in trial["turns"]:
             html.append(f'<article><h2>第 {row["turn"]} 轮　{_badge(row["status"])}</h2>'
                         f'<p>用户　{escape(row["message"])}</p><p>助手　{escape(row["reply"])}</p>'
                         '<table><tr><th>字段</th><th>期望</th><th>实际</th><th>判定</th></tr>')
             for check in row["checks"]:
-                html.append(f'<tr><td>{escape(check["field"])}</td><td>{_value(check["expected"])}</td>'
+                expected = check.get("reference", check["expected"])
+                html.append(f'<tr><td>{escape(check["field"])}</td><td>{_value(expected)}</td>'
                             f'<td>{_value(check["actual"])}</td><td>{_badge(check["status"])}</td></tr>')
             evidence = {k: row[k] for k in ("actions", "before", "state")}
             html.append(f'</table><details><summary>工具记录和业务快照</summary><pre>{_value(evidence)}</pre></details></article>')
@@ -68,4 +94,10 @@ def write_report(report, output):
     path.mkdir(parents=True, exist_ok=True)
     (path / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     (path / "report.html").write_text(_html(report), encoding="utf-8")
+    if "exploration" in report:
+        from .exploration import replay_cases
+        for name, failures in (("replay", False), ("failures", True)):
+            deck = replay_cases(report, failures)
+            (path / f"{name}.json").write_text(json.dumps(deck, ensure_ascii=False, indent=2,
+                                                           allow_nan=False) + "\n", encoding="utf-8")
     return path

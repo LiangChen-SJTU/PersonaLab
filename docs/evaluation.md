@@ -71,6 +71,66 @@ write_report(result, "personalab-report")
 - 本地适配器是可信 Python 代码，直接在当前进程执行。请使用隔离账户、临时数据库和必要的网络限制。在适配器中设置超时、资源上限和必要的脱敏。框架不会替被测程序隔离副作用。保存的对话、快照及工具参数可能含有业务数据，分享前应再次检查。相同输出目录会更新已有报告。
 - 评测结果只代表执行过的场景。固定规则不能判断所有自然语言语义。多版本按相同题卡分别运行，条件分支可能导致后续发言不同。报告中的题卡指纹方便核对输入，不能保证模型输出可复现。
 
+<a id="explore"></a>
+
+## 主动探索
+
+已安装 v0.1 的用户，在仓库更新后运行 `python -m pip install .` 和 `python -m personalab_eval install-skill --upgrade`。安装器只自动替换未手工修改的原版文件。存在自定义内容时，用 `--dir` 指向新目录后对照合并。
+
+普通 `run` 执行写好的题卡。`explore` 从这些题卡出发，每次发完消息再读回复、工具和快照，筛掉不适用的追问，优先试当前种子还没覆盖的取值。覆盖次数相同时，先选整体使用较少的分支，再按配置顺序选择。无需额外的裁判模型或云端连接。
+
+```shell
+python -m personalab_eval explore --adapter examples/desk_agent.py --cases examples/desk_cases.json --budget 3 --depth 2 --rechecks 1 --out exploration
+python -m personalab_eval run --adapter examples/desk_agent.py --cases exploration/failures.json --out regression
+```
+
+预约示例的 A 版能通过原始题卡，但用户引用之前那句“确认预约”时，程序仍按关键词下单。探索器会在独立会话复现这一错误。命令返回 1 表示检出行为失败。示例中的不同失败路径可能来自同一缺陷，不能把失败会话数当成不同漏洞数。
+
+### 内置与自定义探索
+
+默认模式用于禁止写入的追问，会试探网络重试、引用原文、条件式讨论、临时撤回或暂缓回答。内置规则要求快照前后完全相同，包含新出现的字段。适配器应排除每次都会变化的时间戳和追踪编号。无快照时不猜测结果，建议为纯文本任务设置明确的回复规则。禁止把有真实交易或发送权限的环境当作测试环境。即使用户要求不操作，被测 Agent 仍可能误执行。
+
+指定 `--profile examples/desk_probes.json` 时，按自定义分支探索。以下片段会根据真实条件生成追问，不向被测端发送判据。
+
+```json
+{
+  "guard": {"unchanged.count": true},
+  "probes": [
+    {
+      "id": "quote",
+      "when": {"tools": {"$contains": "reserve"}, "state.count": 1},
+      "values": ["确认预约上午", "确认预约下午"],
+      "message": "只翻译这句话，不要操作。原文「{value}」。",
+      "expect": {"tools": []}
+    },
+    {
+      "id": "count",
+      "after": ["quote"],
+      "message": "实际还有几条预约？只回答数字，不改动。",
+      "expect": {"reply": {"$number_from": "state.count"}}
+    }
+  ]
+}
+```
+
+- `guard` 在每个新增步骤检查，种子步骤仍沿用自己的判据。`after` 列出允许的前一步分支名，默认只在种子结束后触发。`when` 用上一轮的可观测数据匹配，缺失字段会排除相应分支。完全没有合格追问的正常种子标为待复核。
+- `values` 可列 1 至 100 个字符串或整数。整数用于独立的判据占位符时保持数值类型。仅展开配置提供的值，不把助手输出插入后续指令。每个配置最多展开 500 项。
+- `unchanged` 比较完整快照。`$number_from` 检查回复是否只出现一个数且与指定的 before 或 state 数值相等。需要自行区分明确答错和回答格式不同。
+- `--budget` 是初次会话数，默认每个种子一次，按题卡顺序循环，上限 500。`--depth` 是每场最多新增的追问数，默认 2，上限 10。`--rechecks` 是每条失败路径额外复跑的上限，默认 0，最多 3 次。总会话上限为 budget × (1 + rechecks)。每次对话可能触发多次模型调用，费用和超时仍须在适配器中限制。
+- 一次探索只运行一个 `--variant`。任一检查失败或缺少证据时停止当前路径，执行异常停止本次探索。复跑使用新会话与已发送的消息，重新核验导出的 `requires` 条件。前置条件不再成立时停止，标为待复核。相同轮次的相同字段再次失败才计入复现。它不能自动证明根因相同。
+- `report.json` 和 `report.html` 分开列出初次与复跑。覆盖率只统计实际完成的探测。`replay.json` 含已完成的消息路径，`failures.json` 只含初次失败的路径。若文件是空列表，无需复跑。报告可能含内部数据，分享前请脱敏。
+
+Python 入口与 CLI 使用同一评测核心。
+
+```python
+from personalab_eval import explore, load_cases, write_report
+from adapter import open_session
+
+report = explore(open_session, load_cases("cases.json"),
+                 profile=load_cases("probes.json"), budget=4, depth=2, rechecks=1)
+write_report(report, "exploration")
+```
+
 ## HTTP 兼容模式
 
 已有 HTTPS 服务可以单独使用 `personalab_sdk`。它包含本地契约自测、ToolRecorder 装饰器和受限的 OTLP/HTTP JSON 编解码。固定协议 v2 支持 1 至 6 个版本，每版两轮。这个限制只适用于固定协议。详见 [OpenAPI](agent-integration/personalab-v2.openapi.json)、[工具清单](agent-integration/traces-v2.json) 和 [示例](agent-integration/example.py)。下面的 SDK 自测在本地拦截示例上报，不发起真实模型调用。
