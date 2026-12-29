@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from personalab_eval import Evaluator, evaluate, exit_code, load_cases, write_report
 from personalab_eval.cli import main
@@ -20,6 +20,21 @@ def deck(expect):
 
 
 class LocalTests(unittest.TestCase):
+    def test_pip_target_data_and_windows_line_endings(self):
+        with TemporaryDirectory() as tmp, redirect_stdout(StringIO()):
+            base = Path(tmp)
+            src = base / "share/personalab/skills/personalab-eval"
+            (src / "agents").mkdir(parents=True)
+            (src / "SKILL.md").write_bytes(b"example\n")
+            (src / "agents/openai.yaml").write_bytes(b"interface: {}\n")
+            args = ["install-skill", "--dir", str(base / "store")]
+            with patch("personalab_eval.cli.__file__", str(base / "personalab_eval/cli.py")):
+                self.assertEqual(main(args), 0)
+                path = base / "store/personalab-eval/SKILL.md"
+                path.write_bytes(b"example\r\n")
+                self.assertEqual(main(args), 0)
+                self.assertEqual(path.read_bytes(), b"example\r\n")
+
     def test_incomplete_actions(self):
         session = Mock(snapshot=None, turn=Mock(return_value={"reply": "ok", "actions": [{"name": "book"}]}))
         self.assertEqual(exit_code(evaluate(lambda _: session, deck({"tools": ["book"]}))), 3)

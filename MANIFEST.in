@@ -6,4 +6,3 @@ recursive-include skills *.md *.yaml
 recursive-include tests *.py
 recursive-include persona *.py
 recursive-include web *.js *.css *.html
-global-exclude *.pyc

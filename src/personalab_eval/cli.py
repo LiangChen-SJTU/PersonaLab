@@ -12,20 +12,31 @@ from .discovery import scan
 from .reports import write_report
 
 
+def _skill_source():
+    modules = Path(__file__).resolve().parents[1]
+    source = modules.parent / "skills" / "personalab-eval"
+    if modules.name == "src" and (modules.parent / "pyproject.toml").is_file() and (source / "SKILL.md").is_file():
+        return source
+    # pip --target moves the data directory after RECORD was written.
+    target = modules / "share" / "personalab" / "skills" / "personalab-eval"
+    if (target / "SKILL.md").is_file():
+        return target
+    dist = importlib.metadata.distribution("personalab-eval")
+    for entry in dist.files or ():
+        if entry.as_posix().endswith("share/personalab/skills/personalab-eval/SKILL.md"):
+            return Path(dist.locate_file(entry)).parent
+    raise FileNotFoundError("Skill data is missing from the installed package")
+
+
 def install_skill(parent):
     """Install only the two shipped files. Leave existing edits untouched."""
-    base = Path(__file__).resolve().parents[2]
-    if (base / "pyproject.toml").is_file() and (base / "skills/personalab-eval/SKILL.md").is_file():
-        source = base / "skills" / "personalab-eval"
-    else:
-        dist = importlib.metadata.distribution("personalab-eval")
-        entry = next(f for f in dist.files or ()
-                     if f.as_posix().endswith("share/personalab/skills/personalab-eval/SKILL.md"))
-        source = Path(dist.locate_file(entry)).parent
+    source = _skill_source()
     dest = Path(parent).expanduser() / "personalab-eval"
-    resources = {k: (source / k).read_bytes() for k in ("SKILL.md", "agents/openai.yaml")}
+    resources = {k: (source / k).read_bytes().replace(b"\r\n", b"\n")
+                 for k in ("SKILL.md", "agents/openai.yaml")}
     if dest.exists():
-        if all((dest / k).is_file() and (dest / k).read_bytes() == v for k, v in resources.items()):
+        if all((dest / k).is_file() and (dest / k).read_bytes().replace(b"\r\n", b"\n") == v
+               for k, v in resources.items()):
             return dest
         raise FileExistsError("Skill already exists with different content")
     dest.mkdir(parents=True)
