@@ -71,7 +71,6 @@ def check():
     verify(len(case["turns"]) == 2, "本机实测应有两轮记录")
     n = audit(case["people"], case["turns"])
     print(f"本机实测  {n}/{n} 份记录通过核验。")
-    print("检查覆盖输入隔离和原话保留。人物是否可信，需要结合资料人工判断。")
 
 
 if __name__ == "__main__":

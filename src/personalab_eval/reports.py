@@ -41,7 +41,7 @@ code{overflow-wrap:anywhere}article{border-top:1px solid #e2e8f1;margin-top:14px
         not_seen = "、".join(map(escape, info["unvisited"]))
         html.append(f'<section><h2>主动探索</h2><p>{coverage or "未触发追问"}</p>'
                     f'<p>独立复跑 {sum(info["replays"].values())} 场 · 相同字段再次失败的路径 {info["reproduced"]} 条</p>'
-                    '<small>复跑单独统计。未触发规则不能证明该行为正常。</small>'
+                    '<small>初次探索按分支统计已完成的追问次数。独立复跑按失败轮次和字段核对结果。</small>'
                     f'<p>未触发的自定义分支　{not_seen or "无"}</p></section>')
     html.append('<section><table><tr><th>被测版本</th>' + ''.join(
         f'<th>{v}</th>' for v in LABELS.values()) + '</tr>')
